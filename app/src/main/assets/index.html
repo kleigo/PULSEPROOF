@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>PULSEPROOF</title>
+<style>
+:root{--bg:#070B12;--panel:#0D1420;--line:#1B2638;--ink:#E8EEF7;--mute:#6F819B;--amb:#FFB020;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,Roboto,sans-serif;overscroll-behavior:none}
+body{max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:18px 18px 14px;gap:14px;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:36px 36px;background-position:-1px -1px;background-color:var(--bg)}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 30%,transparent 0,var(--bg) 75%);pointer-events:none;z-index:0}
+body>*{position:relative;z-index:1}
+.top{display:flex;align-items:center;gap:12px}
+.top svg{width:44px;height:44px;flex:none}
+.name{font-weight:800;font-size:23px;letter-spacing:.14em}
+.tag{font:600 10.5px var(--mono);color:var(--mute);letter-spacing:.12em;margin-top:3px}
+.unit{margin-left:auto;font:700 11px var(--mono);color:var(--amb);border:1px solid var(--amb);border-radius:6px;padding:4px 8px;letter-spacing:.1em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px}
+.scope{height:130px;position:relative;overflow:hidden}
+.scope canvas{width:100%;height:100%;display:block}
+.scope .lab{position:absolute;left:12px;top:9px;font:600 10px var(--mono);color:var(--mute);letter-spacing:.14em}
+.scope .rec{position:absolute;right:12px;top:9px;font:700 10px var(--mono);letter-spacing:.14em;color:var(--mute)}
+.on .rec{color:var(--amb)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cell{padding:12px 14px}
+.k{font:600 10px var(--mono);color:var(--mute);letter-spacing:.16em}
+.v{font:700 26px var(--mono);margin-top:6px;letter-spacing:-.02em}
+.on #st{color:var(--amb)}
+.mode{display:flex;padding:4px;gap:4px}
+.mode button{flex:1;border:0;background:transparent;color:var(--mute);font:700 12px var(--mono);letter-spacing:.14em;padding:11px 0;border-radius:12px}
+.mode button.sel{background:var(--ink);color:var(--bg)}
+#tg{position:relative;height:104px;border-radius:28px;border:1px solid var(--line);background:var(--panel);display:flex;align-items:center;padding:10px;transition:background .2s,border-color .2s;width:100%;color:var(--ink)}
+.knob{width:84px;height:84px;border-radius:22px;background:var(--mute);display:flex;align-items:center;justify-content:center;transition:transform .25s cubic-bezier(.3,1.4,.5,1),background .2s;flex:none}
+.knob i{width:26px;height:26px;border:3px solid var(--bg);border-radius:50%;display:block}
+.tl{flex:1;text-align:center;font:800 15px var(--mono);letter-spacing:.18em;padding-right:10px}
+.tl small{display:block;font:600 10px var(--mono);color:var(--mute);letter-spacing:.14em;margin-top:5px}
+.on #tg{background:#2a1c04;border-color:var(--amb)}
+.on .knob{transform:translateX(calc(min(100vw,520px) - 36px - 84px - 20px - 2px));background:var(--amb)}
+.on #tg.shake{animation:sh .09s linear infinite}
+@keyframes sh{0%{transform:translate(0,0)}25%{transform:translate(1.5px,-1px)}50%{transform:translate(-1.5px,1px)}75%{transform:translate(1px,1.5px)}}
+.log{flex:1;min-height:70px;padding:12px 14px;font:500 12px var(--mono);color:var(--mute);line-height:1.7;overflow:hidden;display:flex;flex-direction:column}
+.log b{color:var(--ink);font-weight:600}.log .on_{color:var(--amb)}
+.log .hd{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.16em;margin-bottom:4px}
+.log .hd button{background:none;border:0;color:var(--mute);font:inherit;letter-spacing:.16em;padding:0}
+.foot{text-align:center;font:600 9.5px var(--mono);color:var(--mute);letter-spacing:.1em;line-height:1.6}
+@media (prefers-reduced-motion:reduce){#tg.shake{animation:none!important}}
+</style></head><body>
+<div class="top">
+  <svg viewBox="0 0 48 48" fill="none" stroke="#FFB020" stroke-width="2.6" stroke-linecap="round"><rect x="18.5" y="8" width="11" height="32" rx="3.2"/><path d="M22.5 12.5h3" stroke-width="2"/><path d="M13.6 17A12 12 0 0 0 13.6 31M34.4 17A12 12 0 0 1 34.4 31M8.6 14A18 18 0 0 0 8.6 34M39.4 14A18 18 0 0 1 39.4 34" opacity=".85"/></svg>
+  <div><div class="name">PULSEPROOF</div><div class="tag">VIBRATION ALERT VERIFICATION</div></div>
+  <div class="unit">UNIT 01</div>
+</div>
+
+<div class="panel scope" id="scope"><canvas id="cv"></canvas><div class="lab">SIGNAL TRACE</div><div class="rec" id="rec">● IDLE</div></div>
+
+<div class="grid">
+  <div class="panel cell"><div class="k">STATE</div><div class="v" id="st">STANDBY</div></div>
+  <div class="panel cell"><div class="k">ELAPSED</div><div class="v" id="el">00:00.0</div></div>
+  <div class="panel cell"><div class="k">TRIGGERS</div><div class="v" id="tr">0</div></div>
+  <div class="panel cell"><div class="k">MODE</div><div class="v" id="md">CONT</div></div>
+</div>
+
+<div class="panel mode"><button id="mC" class="sel">CONTINUOUS</button><button id="mP">PULSE 0.5 s</button></div>
+
+<button id="tg" aria-label="Toggle vibration"><div class="knob"><i></i></div><div class="tl" id="tl">TAP TO TRIGGER<small>PHONE WILL VIBRATE</small></div></button>
+
+<div class="panel log"><div class="hd"><span>EVENT LOG</span><button id="rs">RESET</button></div><div id="lg"></div></div>
+<div class="foot">ARDUINO-BASED CLASSROOM VIBRATION ALERT SYSTEM<br>RES 202 · XUSHS · GRADE 12 – BIANCANI</div>
+
+<script>
+(function(){
+var A=window.Android,on=false,mode="cont",t0=0,count=0,logs=[];
+function $(i){return document.getElementById(i)}
+function p2(n,l){n=String(n);while(n.length<(l||2))n="0"+n;return n}
+function stamp(d){return p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds())+"."+p2(d.getMilliseconds(),3)}
+function fmt(ms){var s=ms/1000;return p2(Math.floor(s/60))+":"+p2(Math.floor(s%60))+"."+Math.floor((s*10)%10)}
+function renderLog(){$("lg").innerHTML=logs.slice(0,6).join("")||"No events yet."}
+function setMode(m){mode=m;$("mC").className=m==="cont"?"sel":"";$("mP").className=m==="pulse"?"sel":"";$("md").textContent=m==="cont"?"CONT":"PULSE";if(on){hw(false);hw(true)}}
+function hw(s){try{if(A){s?A.start(mode):A.stop()}else if(navigator.vibrate){navigator.vibrate(s?(mode==="pulse"?Array(600).fill(500):[60000]):0)}}catch(e){}}
+function toggle(){
+  on=!on;var now=new Date();document.body.classList.toggle("on",on);$("tg").classList.toggle("shake",on);
+  if(on){t0=now.getTime();count++;$("tr").textContent=count;$("st").textContent="ACTIVE";$("rec").textContent="● VIBRATING";$("tl").innerHTML='TAP TO STOP<small>VIBRATION RUNNING</small>';
+    logs.unshift('<div><span class="on_">ON&nbsp;</span> <b>'+stamp(now)+'</b> '+mode.toUpperCase()+'</div>')}
+  else{var dur=now.getTime()-t0;$("st").textContent="STANDBY";$("rec").textContent="● IDLE";$("tl").innerHTML='TAP TO TRIGGER<small>PHONE WILL VIBRATE</small>';$("el").textContent=fmt(dur);
+    logs.unshift('<div>OFF <b>'+stamp(now)+'</b> '+fmt(dur)+'</div>')}
+  hw(on);renderLog();
+}
+$("tg").onclick=toggle;$("mC").onclick=function(){setMode("cont")};$("mP").onclick=function(){setMode("pulse")};
+$("rs").onclick=function(){if(on)toggle();count=0;logs=[];$("tr").textContent="0";$("el").textContent="00:00.0";renderLog()};
+setInterval(function(){if(on)$("el").textContent=fmt(Date.now()-t0)},100);
+renderLog();
+// scope
+var cv=$("cv"),cx=cv.getContext("2d"),W,H,buf=[],ph=0;
+function size(){var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;W=cv.width=r.width*d;H=cv.height=r.height*d;buf=new Array(Math.floor(W/3)).fill(0)}
+size();window.addEventListener("resize",size);
+function frame(t){
+  var gate=mode==="pulse"?((Math.floor(t/500)%2)===0?1:0):1;
+  var a=on?gate*(.55+Math.random()*.4)*(Math.random()<.5?-1:1):(Math.random()-.5)*.03;
+  buf.push(a);buf.shift();
+  cx.clearRect(0,0,W,H);cx.strokeStyle="#1B2638";cx.lineWidth=1;
+  for(var i=1;i<4;i++){cx.beginPath();cx.moveTo(0,H*i/4);cx.lineTo(W,H*i/4);cx.stroke()}
+  cx.strokeStyle=on?"#FFB020":"#6F819B";cx.lineWidth=2*(window.devicePixelRatio||1);cx.lineJoin="round";
+  cx.shadowColor=on?"#FFB020":"transparent";cx.shadowBlur=on?12:0;
+  cx.beginPath();for(var j=0;j<buf.length;j++){var x=j*3,y=H/2+buf[j]*H*.4;j?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script></body></html>
